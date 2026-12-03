@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Endevina la bandera</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 1rem;
+        }
+        .game-container {
+            background: white;
+            border-radius: 24px;
+            padding: 2rem;
+            max-width: 600px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        h1 {
+            text-align: center;
+            color: #1e293b;
+            margin-bottom: 1.5rem;
+            font-size: 1.8rem;
+        }
+        .score-bar {
+            display: flex;
+            justify-content: space-between;
+            background: #f1f5f9;
+            padding: 0.8rem 1.2rem;
+            border-radius: 12px;
+            margin-bottom: 1.5rem;
+            font-weight: 600;
+            color: #475569;
+        }
+        .score-bar span {
+            color: #3b82f6;
+        }
+        .flag-container {
+            text-align: center;
+            margin-bottom: 2rem;
+            min-height: 200px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .flag-container img {
+            max-width: 100%;
+            max-height: 200px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            object-fit: contain;
+        }
+        .options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .option-btn {
+            padding: 1rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            background: white;
+            font-size: 1rem;
+            font-weight: 500;
+            color: #1e293b;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .option-btn:hover:not(:disabled) {
+            border-color: #3b82f6;
+            background: #eff6ff;
+            transform: translateY(-1px);
+        }
+        .option-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.8;
+        }
+        .option-btn.correct {
+            border-color: #22c55e;
+            background: #f0fdf4;
+            color: #166534;
+        }
+        .option-btn.wrong {
+            border-color: #ef4444;
+            background: #fef2f2;
+            color: #991b1b;
+        }
+        .feedback {
+            text-align: center;
+            font-size: 1.1rem;
+            font-weight: 600;
+            min-height: 2rem;
+            margin-bottom: 1rem;
+        }
+        .feedback.correct {
+            color: #16a34a;
+        }
+        .feedback.wrong {
+            color: #dc2626;
+        }
+        .next-btn {
+            display: block;
+            width: 100%;
+            padding: 1rem;
+            background: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .next-btn:hover {
+            background: #2563eb;
+        }
+        .next-btn:disabled {
+            background: #cbd5e1;
+            cursor: not-allowed;
+        }
+        .loading {
+            text-align: center;
+            padding: 3rem;
+            color: #64748b;
+            font-size: 1.1rem;
+        }
+        .error {
+            background: #fef2f2;
+            color: #dc2626;
+            padding: 1rem;
+            border-radius: 8px;
+            text-align: center;
+        }
+        @media (max-width: 480px) {
+            .options {
+                grid-template-columns: 1fr;
+            }
+            .game-container {
+                padding: 1.2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container" id="game">
+        <h1>🌍 Endevina la bandera</h1>
+        <div id="content">
+            <div class="loading">Carregant dades dels països...</div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            const API_URL = 'https://restcountries.com/v3.1/all?fields=name,flags,cca2';
+            const gameContent = document.getElementById('content');
+
+            let allCountries = [];
+            let currentCountry = null;
+            let score = 0;
+            let total = 0;
+            let answered = false;
+
+            // Obtenir dades dels països
+            async function fetchCountries() {
+                try {
+                    const response = await fetch(API_URL);
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    const data = await response.json();
+                    
+                    // Filtrar països sense nom o bandera
+                    allCountries = data.filter(c => 
+                        c.name && c.name.common && c.flags && c.flags.png
+                    );
+                    
+                    if (allCountries.length < 4) {
+                        throw new Error('No hi ha prou dades de països per al joc');
+                    }
+                    
+                    startGame();
+                } catch (err) {
+                    console.error(err);
+                    gameContent.innerHTML = `<div class="error">No s'han pogut carregar les dades: ${err.message}</div>`;
+                }
+            }
+
+            // Iniciar el joc
+            function startGame() {
+                score = 0;
+                total = 0;
+                renderQuestion();
+            }
+
+            // Seleccionar aleatòriament un país com a resposta correcta
+            function pickRandomCountry(excludeCodes = []) {
+                const available = allCountries.filter(c => !excludeCodes.includes(c.cca2));
+                return available[Math.floor(Math.random() * available.length)];
+            }
+
+            // Generar quatre opcions (una correcta, tres distractors)
+            function generateOptions(correct) {
+                const options = [correct];
+                const usedCodes = [correct.cca2];
+                
+                while (options.length < 4) {
+                    const distractor = pickRandomCountry(usedCodes);
+                    if (!options.find(o => o.cca2 === distractor.cca2)) {
+                        options.push(distractor);
+                        usedCodes.push(distractor.cca2);
+                    }
+                }
+                
+                // Barrejar ordre
+                return options.sort(() => Math.random() - 0.5);
+            }
+
+            // Renderitzar la pregunta
+            function renderQuestion() {
+                answered = false;
+                currentCountry = pickRandomCountry();
+                const options = generateOptions(currentCountry);
+
+                gameContent.innerHTML = `
+                    <div class="score-bar">
+                        <div>Puntuació: <span id="scoreDisplay">${score}</span></div>
+                        <div>Total: <span id="totalDisplay">${total}</span></div>
+                    </div>
+                    <div class="flag-container">
+                        <img src="${currentCountry.flags.png}" alt="Bandera" id="flagImage">
+                    </div>
+                    <div class="options" id="optionsContainer">
+                        ${options.map(opt => `
+                            <button class="option-btn" data-code="${opt.cca2}">${opt.name.common}</button>
+                        `).join('')}
+                    </div>
+                    <div class="feedback" id="feedback"></div>
+                    <button class="next-btn" id="nextBtn" disabled>Següent pregunta</button>
+                `;
+
+                // Vincular esdeveniments
+                document.querySelectorAll('.option-btn').forEach(btn => {
+                    btn.addEventListener('click', handleAnswer);
+                });
+                document.getElementById('nextBtn').addEventListener('click', renderQuestion);
+            }
+
+            // Gestionar la resposta
+            function handleAnswer(e) {
+                if (answered) return;
+                answered = true;
+                total++;
+                
+                const selectedCode = e.target.dataset.code;
+                const isCorrect = selectedCode === currentCountry.cca2;
+                
+                if (isCorrect) {
+                    score++;
+                }
+                
+                // Actualitzar visualització
+                document.getElementById('scoreDisplay').textContent = score;
+                document.getElementById('totalDisplay').textContent = total;
+                
+                // Marcar botons
+                document.querySelectorAll('.option-btn').forEach(btn => {
+                    btn.disabled = true;
+                    if (btn.dataset.code === currentCountry.cca2) {
+                        btn.classList.add('correct');
+                    } else if (btn.dataset.code === selectedCode && !isCorrect) {
+                        btn.classList.add('wrong');
+                    }
+                });
+                
+                // Mostrar retroalimentació
+                const feedback = document.getElementById('feedback');
+                if (isCorrect) {
+                    feedback.textContent = '✅ Correcte!';
+                    feedback.className = 'feedback correct';
+                } else {
+                    feedback.textContent = `❌ Incorrecte. La resposta correcta és: ${currentCountry.name.common}`;
+                    feedback.className = 'feedback wrong';
+                }
+                
+                // Habilitar botó següent
+                document.getElementById('nextBtn').disabled = false;
+            }
+
+            // Inicialitzar
+            fetchCountries();
+        })();
+    </script>
+</body>
+</html>
