@@ -3,7 +3,7 @@ import { descripcio } from "./codis.js";
 
 const URL_CIUTATS = "https://geocoding-api.open-meteo.com/v1/search";
 const URL_PREVISIO = "https://api.open-meteo.com/v1/forecast";
-const TEMPS_MAXIM = 5; // segons
+const TEMPS_MAXIM = 5000; // ms (5 segons)
 const MAXIM_CIUTATS = 5;
 
 // Funció interna: un error amb el codi d'estat que haurà de respondre el servidor
@@ -76,5 +76,5 @@ export async function comparar(noms, fetchFn = fetch) {
   }
   const resultats = await Promise.all(noms.map((nom) => tempsDe(nom, fetchFn)));
   // De més calenta a més freda, sense modificar l'array original
-  return resultats.toSorted((a, b) => a.temperatura - b.temperatura);
+  return resultats.toSorted((a, b) => b.temperatura - a.temperatura);
 }

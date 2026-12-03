@@ -13,8 +13,8 @@ Omple aquest fitxer **mentre treballes**, no al final. Mai hi enganxis claus, co
 
 | Error | Símptoma (què es veia) | Causa (fitxer i línia) | Com he comprovat que està arreglat |
 | --- | --- | --- | --- |
-| 1 | | | |
-| 2 | | | |
+| 1 | Fallida al test "comparar ordena de més calenta a més freda" | meteo.js - línia 79 | Tornar a executar `npm test`|
+| 2 | Error 502 (Timeout) en fer `node client.js temps Girona` | meteo.js - línia 20 | Reiniciar el servidor (`npm run dev`) i tornar a provar la comanda |
 | 3 | | | |
 
 ## 3 · La previsió de diversos dies
