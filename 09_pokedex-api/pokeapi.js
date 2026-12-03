@@ -57,6 +57,39 @@ export async function llistar(limit, offset) {
 //       alcada (m), pes (kg), imatge i estadistiques { vida, atac, defensa, velocitat }
 // TODO: obtenir(nomOId) · demana /pokemon/<nom> i el retorna simplificat.
 //       Si PokéAPI diu 404: error(404, `No hi ha cap Pokémon anomenat ${nomOId}`)
+export function simplificar(p) {
+  const stats = Object.fromEntries(p.stats.map((s) => [s.stat.name, s.base_stat]));
+  return {
+    id: p.id,
+    nom: p.name,
+    tipus: p.types.map((t) => t.type.name),
+    alcada: p.height / 10,
+    pes: p.weight / 10,
+    imatge: 
+      p.sprites.other?.["official-artwork"]?.front_default 
+      ?? p.sprites.front_default,
+    estadistiques: {
+      vida: stats.hp,
+      atac: stats.attack,
+      defensa: stats.defense,
+      /*
+      atac_especial: stats["special-attack"],
+      defensa_especial: stats["special-defense"],
+      */
+      velocitat: stats.speed,
+    },
+  };
+}
+
+export async function obtenir(nomOId) {
+  try {
+    const dades = await demanar(`/pokemon/${encodeURIComponent(nomOId)}`);
+    return simplificar(dades);
+  } catch (err) {
+    if (err.status === 404) throw error(404, `No hi ha cap Pokémon anomenat ${nomOId}`);
+    throw err;
+  }
+}
 
 // ---------- Pas 2 · Tots els Pokémon d'un tipus
 // TODO: perTipus(tipus) · demana /type/<tipus> i retorna [{ id, nom }, …]

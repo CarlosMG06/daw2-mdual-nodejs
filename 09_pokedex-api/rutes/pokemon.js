@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { error } from "../errors.js";
-import { llistar } from "../pokeapi.js";
+import { llistar, obtenir } from "../pokeapi.js";
 
 export const rutesPokemon = Router();
 
@@ -27,3 +27,7 @@ rutesPokemon.get("/", async (req, res) => {
 });
 
 // TODO Pas 1: GET /pokemon/:nom (pikachu, Pikachu o 25) → el Pokémon simplificat
+rutesPokemon.get("/:nom", async (req, res) => {
+  const pSimple = await obtenir(req.params.nom);  
+  res.json(pSimple);
+});
