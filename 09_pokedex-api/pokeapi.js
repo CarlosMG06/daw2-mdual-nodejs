@@ -94,3 +94,16 @@ export async function obtenir(nomOId) {
 // ---------- Pas 2 · Tots els Pokémon d'un tipus
 // TODO: perTipus(tipus) · demana /type/<tipus> i retorna [{ id, nom }, …]
 //       Si el tipus no existeix: error(400, `Tipus no vàlid: ${tipus}`)
+
+export async function perTipus(tipus) {
+  try {
+    const dades = await demanar(`/type/${tipus}`);
+    return dades.pokemon.map((p) => ({
+      id: idDeUrl(p.pokemon.url), 
+      nom: p.pokemon.name
+    }));
+  } catch (err) {
+    if (err.status === 404) throw error(400, `Tipus no vàlid: ${tipus}`);
+    throw err;
+  }
+}
