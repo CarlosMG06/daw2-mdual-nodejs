@@ -1,4 +1,6 @@
 import { Router } from "express";
+import { error } from "../errors.js";
+import { obtenir } from "../pokeapi.js";
 
 export const rutesQuinEts = Router();
 
@@ -21,3 +23,15 @@ export function numeroPerNom(nom) {
 //   400 si el nom no té entre 2 i 30 caràcters
 //   200 amb { nom, pokemon, frase: "Alba Sala, ets Pikachu! Tipus electric." }
 // Recorda muntar aquest router a app.js
+rutesQuinEts.get("/:nom", async (req, res) => {
+  const nom = req.params.nom;
+  if (nom.length < 2 || nom.length > 30)
+    throw error(400, `El nom cal que tingui entre 2 i 30 caràcters`);
+  
+  const id = numeroPerNom(nom);
+  const pokemon = await obtenir(id);
+  const nomPokemon = pokemon.nom[0].toUpperCase() + pokemon.nom.slice(1);
+  const frase = `${nom}, ets ${nomPokemon}! Tipus ${pokemon.tipus.join(" i ")}.`;
+  
+  res.json({nom, pokemon, frase});
+});
