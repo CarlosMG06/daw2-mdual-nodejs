@@ -2,12 +2,14 @@ import express from "express";
 import { registrarPeticions } from "./logs.js";
 import { rutesPokemon } from "./rutes/pokemon.js";
 import { rutesQuinEts } from "./rutes/quin-ets.js";
+import { rutesPreferits } from "./rutes/preferits.js";
 
 export const app = express();
 
 // 1 · Middleware: s'executen per ordre, a cada petició
 app.use(registrarPeticions);
 // TODO Pas 4: el cos JSON ha d'arribar a req.body
+app.use(express.json()); // sense això, req.body és undefined
 
 // 2 · Rutes
 app.get("/", (req, res) => {
@@ -27,6 +29,7 @@ app.use("/pokemon", rutesPokemon);
 // TODO Pas 3: munta rutesQuinEts a /quin-pokemon-ets
 app.use("/quin-pokemon-ets", rutesQuinEts);
 // TODO Pas 4: munta rutesPreferits a /preferits
+app.use("/preferits", rutesPreferits);
 
 // 3 · Cap ruta ha respost: 404
 app.use((req, res) => {
